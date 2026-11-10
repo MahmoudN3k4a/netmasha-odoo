@@ -39,6 +39,8 @@ class NetmashaVoucherController(http.Controller):
             return self._create(data)
         if operation == "revoke":
             return self._revoke(data)
+        if operation == "usage":
+            return self._usage(data)
         return _json({"ok": False, "error": "Unknown operation."}, 400)
 
     # ------------------------------------------------------------------
@@ -98,3 +100,23 @@ class NetmashaVoucherController(http.Controller):
             return _json({"ok": True, "result": "used"})
         program.write({"active": False})
         return _json({"ok": True, "result": "gone"})
+
+    def _usage(self, data):
+        """Orders that carry this Netmasha code, as the hourly readback shapes them.
+
+        Read-only. Netmasha asks so a code that was used is confirmed even when the paid-order event
+        was missed or the order had no Netmasha click.
+        """
+        code = str(data.get("code") or "").strip().upper()
+        if not netmasha_events.is_voucher_code(code):
+            return _json({"ok": False, "error": "Invalid code."}, 400)
+        env = request.env(su=True)
+        program = env["loyalty.program"]._netmasha_find(code, with_inactive=True)
+        if not program:
+            return _json({"ok": True, "orders": []})
+        orders = env["sale.order"].search(
+            [("order_line.reward_id.program_id", "=", program.id), ("state", "in", ("sale", "done"))],
+            order="id desc",
+            limit=20,
+        )
+        return _json({"ok": True, "orders": [order._netmasha_readback_row() for order in orders]})

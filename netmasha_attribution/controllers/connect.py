@@ -44,3 +44,25 @@ class NetmashaConnectController(http.Controller):
             parameters.set_param(netmasha_sender.PARAM_STORE_NAME, connection["store_name"])
             parameters.set_param(netmasha_sender.PARAM_CONNECTED_AT, str(int(time.time())))
         return response
+
+    @http.route("/netmasha/connect/challenge", type="http", auth="public", methods=["GET"], csrf=False)
+    def connect_challenge(self, **_kwargs):
+        """Proof that this Odoo started the connection Netmasha is about to finish.
+
+        Netmasha fetches this from the site address a merchant typed, before it
+        issues a one-time code, and only continues when the challenge matches the
+        one it was given. A site that never pressed Connect has nothing pending, so
+        nobody can claim an Odoo URL they do not control. The value is the public
+        hash of the verifier, never the verifier itself."""
+        parameters = request.env["ir.config_parameter"].sudo()
+        try:
+            pending = json.loads(parameters.get_param(netmasha_sender.PARAM_PENDING) or "{}")
+        except ValueError:
+            pending = {}
+        body = {}
+        if isinstance(pending, dict) and pending.get("verifier") and float(pending.get("expires") or 0) > time.time():
+            body = {"challenge": netmasha_events.pkce_challenge(pending["verifier"])}
+        return request.make_response(
+            json.dumps(body),
+            headers=[("Content-Type", "application/json"), ("Cache-Control", "no-store")],
+        )

@@ -66,7 +66,7 @@ class NetmashaReadbackController(http.Controller):
         domain = [("sale_ok", "=", True)]
         ids = data.get("ids")
         if isinstance(ids, list):
-            domain.append(("id", "in", [int(i) for i in ids[:50] if str(i).isdigit()]))
+            domain.append(("id", "in", [int(i) for i in ids[:50] if str(i).isascii() and str(i).isdecimal()]))
         else:
             try:
                 domain.append(("id", ">", int(data.get("cursor") or 0)))

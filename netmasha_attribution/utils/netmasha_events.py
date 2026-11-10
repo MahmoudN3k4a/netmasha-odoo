@@ -225,7 +225,7 @@ def verify_request(secret, raw_body, signature, timestamp_header, now):
         data = json.loads((raw_body or b"").decode("utf-8"))
         stamp = int(data["timestamp"])
         nonce = str(data["nonce"])
-    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+    except (ValueError, KeyError, TypeError, OverflowError, UnicodeDecodeError):
         return None, "bad_request"
     if not isinstance(data, dict) or not NONCE_RE.fullmatch(nonce):
         return None, "bad_request"
