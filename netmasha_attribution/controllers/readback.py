@@ -18,6 +18,20 @@ def _since(value):
     return parsed or (fields.Datetime.now() - timedelta(days=DEFAULT_WINDOW_DAYS))
 
 
+def _product_image_urls(template):
+    """Return public image URLs without reading image binaries into the payload."""
+    base = request.httprequest.url_root.rstrip("/")
+    images = []
+    if template.with_context(bin_size=True).image_1920:
+        images.append("%s/web/image/product.template/%s/image_1920" % (base, template.id))
+    if "product_template_image_ids" in template._fields:
+        images.extend(
+            "%s/web/image/product.image/%s/image_1920" % (base, image_id)
+            for image_id in template.product_template_image_ids[: (9 if images else 10)].ids
+        )
+    return list(dict.fromkeys(images))[:10]
+
+
 class NetmashaReadbackController(http.Controller):
     @http.route("/netmasha/readback/orders", type="http", auth="public", methods=["POST"], csrf=False)
     def orders(self, **_kwargs):
@@ -83,6 +97,7 @@ class NetmashaReadbackController(http.Controller):
             "default_code": template.default_code or "",
             "website_url": getattr(template, "website_url", "") or "",
             "active": template.active,
+            "images": _product_image_urls(template),
         } for template in page]
         return _json({
             "ok": True,
