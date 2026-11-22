@@ -111,12 +111,21 @@ class SaleOrder(models.Model):
             "name": self.name,
             "amount_total": self.amount_total,
             "amount_tax": self.amount_tax,
+            "amount_delivery": self._netmasha_delivery_amount(),
             "currency": self.currency_id.name or "",
             "item_count": self._netmasha_item_count(),
             "date_order": self._netmasha_date_order(),
             "x_netmasha_click": self.sudo().x_netmasha_click,
             "x_netmasha_codes": self._netmasha_voucher_codes(),
         })
+
+    def _netmasha_delivery_amount(self):
+        """Shipping charged on the order (before tax): the delivery lines. Zero on an Odoo
+        without the delivery module, so the field is optional."""
+        self.ensure_one()
+        if "is_delivery" not in self.env["sale.order.line"]._fields:
+            return 0
+        return sum(line.price_subtotal for line in self.order_line if line.is_delivery)
 
     def _netmasha_readback_row(self):
         """One order as Netmasha's hourly readback expects it (the shape ``normalizeOdooOrder`` reads)."""
@@ -127,6 +136,7 @@ class SaleOrder(models.Model):
             "state": self.state,
             "amount_total": self.amount_total,
             "amount_tax": self.amount_tax,
+            "amount_delivery": self._netmasha_delivery_amount(),
             "currency_id": [self.currency_id.id, self.currency_id.name or ""],
             "item_count": self._netmasha_item_count(),
             "date_order": self._netmasha_date_order(),
