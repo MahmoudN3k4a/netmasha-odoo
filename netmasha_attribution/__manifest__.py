@@ -23,7 +23,7 @@ Every event is signed with a webhook secret that only this shop and Netmasha
 know. A failed delivery is logged and never blocks the shop; Netmasha's hourly
 readback reports anything that was missed.
 """,
-    "version": "17.0.1.8.0",
+    "version": "17.0.1.8.1",
     "author": "Netmasha",
     "website": "https://netmasha.com",
     "category": "Sales/Sales",

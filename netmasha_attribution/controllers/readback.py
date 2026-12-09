@@ -41,7 +41,10 @@ class NetmashaReadbackController(http.Controller):
         limit = netmasha_events.clamp_limit(data.get("limit"))
         offset = netmasha_events.clamp_offset(data.get("offset"))
         orders = request.env(su=True)["sale.order"].search(
-            [("state", "in", ("sale", "done", "cancel")), ("write_date", ">=", _since(data.get("since")))],
+            # Netmasha orders only: a click marker or a Netmasha voucher code. The leading
+            # "|" joins the two marker leaves; the state and date terms AND onto them.
+            ["|", ("x_netmasha_click", "!=", False), ("x_netmasha_codes", "!=", False),
+             ("state", "in", ("sale", "done", "cancel")), ("write_date", ">=", _since(data.get("since")))],
             order="write_date asc, id asc",
             limit=limit + 1,
             offset=offset,
